@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Finance Dashboard API</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0b0c0f;
+    --bg-card: #13151a;
+    --bg-hover: #1a1d24;
+    --bg-code: #0d0e11;
+    --border: rgba(255,255,255,0.07);
+    --border-bright: rgba(255,255,255,0.13);
+    --text: #e8e9ed;
+    --text-muted: #767b8a;
+    --text-dim: #4a4f5e;
+    --accent: #7c6dfa;
+    --accent-soft: rgba(124,109,250,0.12);
+    --get: #1a9e7a;
+    --get-bg: rgba(26,158,122,0.12);
+    --post: #2e7cf6;
+    --post-bg: rgba(46,124,246,0.12);
+    --patch: #d4870a;
+    --patch-bg: rgba(212,135,10,0.12);
+    --delete: #d64545;
+    --delete-bg: rgba(214,69,69,0.12);
+    --sidebar-w: 280px;
+    --radius: 10px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    min-height: 100vh;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    background: var(--bg-card);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    z-index: 100;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-bright) transparent;
+  }
+
+  .sidebar-header {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg-card);
+    z-index: 1;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .version-badge {
+    display: inline-flex;
+    align-items: center;
+    background: var(--accent-soft);
+    color: #a89dfc;
+    border: 1px solid rgba(124,109,250,0.25);
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    padding: 2px 9px;
+    border-radius: 20px;
+  }
+
+  .nav { padding: 16px 0 24px; }
+
+  .nav-section {
+    padding: 6px 24px 4px;
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 24px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+  }
+
+  .nav-item:hover { color: var(--text); background: var(--bg-hover); }
+  .nav-item.active { color: #a89dfc; border-left-color: var(--accent); background: var(--accent-soft); }
+
+  .nav-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .nav-method {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 1px 5px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  /* ── Main ── */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    padding: 56px 64px;
+    max-width: 960px;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    margin-bottom: 64px;
+    padding-bottom: 48px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    border: 1px solid var(--border-bright);
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+
+  .hero-tag-dot {
+    width: 6px; height: 6px;
+    background: #1a9e7a;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: #fff;
+    margin-bottom: 16px;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .hero-desc {
+    font-size: 16px;
+    color: var(--text-muted);
+    max-width: 560px;
+    line-height: 1.7;
+    margin-bottom: 28px;
+  }
+
+  .hero-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-bright);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    padding: 5px 12px;
+    border-radius: 20px;
+  }
+
+  /* ── Base URL strip ── */
+  .base-url {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    margin-bottom: 56px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .base-url-label {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+  }
+
+  .base-url-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    flex: 1;
+  }
+
+  /* ── Roles table ── */
+  .roles-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 56px;
+  }
+
+  .role-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+
+  .role-card:hover { border-color: var(--border-bright); }
+
+  .role-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .role-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-viewer { background: #767b8a; }
+  .dot-analyst { background: #2e7cf6; }
+  .dot-admin { background: #7c6dfa; }
+
+  .role-desc { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5; }
+
+  .role-perms { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+
+  .role-perms li {
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .perm-yes { color: var(--get); }
+  .perm-no { color: var(--text-dim); }
+
+  /* ── Section headers ── */
+  .section { margin-bottom: 56px; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+
+  h2 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 20px;
+    letter-spacing: -0.01em;
+    color: #fff;
+  }
+
+  .section-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-left: auto;
+  }
+
+  /* ── Endpoints ── */
+  .endpoint {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .endpoint:hover { border-color: var(--border-bright); }
+
+  .endpoint-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .method {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 5px;
+    min-width: 58px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .method-get    { background: var(--get-bg);    color: var(--get);    }
+  .method-post   { background: var(--post-bg);   color: var(--post);   }
+  .method-patch  { background: var(--patch-bg);  color: var(--patch);  }
+  .method-delete { background: var(--delete-bg); color: var(--delete); }
+
+  .endpoint-path {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .endpoint-path span { color: var(--accent); }
+
+  .endpoint-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    flex: 1;
+  }
+
+  .role-badges { display: flex; gap: 5px; margin-left: auto; flex-shrink: 0; }
+
+  .rbadge {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  .rbadge-viewer  { background: rgba(118,123,138,0.15); color: #767b8a; }
+  .rbadge-analyst { background: var(--post-bg); color: #5d9bf7; }
+  .rbadge-admin   { background: var(--accent-soft); color: #a89dfc; }
+
+  .chevron {
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-left: 6px;
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+
+  .endpoint.open .chevron { transform: rotate(90deg); }
+
+  .endpoint-body {
+    display: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .endpoint.open .endpoint-body { display: block; }
+
+  .endpoint-inner { padding: 20px; }
+
+  .endpoint-summary {
+    font-size: 13.5px;
+    color: var(--text-muted);
+    margin-bottom: 18px;
+    line-height: 1.6;
+  }
+
+  /* ── Code blocks ── */
+  .code-label {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  .code-block {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .code-block pre {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: pre-wrap;
+    word-break: break-all;
+    line-height: 1.7;
+    margin: 0;
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 10px; right: 10px;
+    background: var(--bg-hover);
+    border: 1px solid var(--border-bright);
+    color: var(--text-dim);
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    padding: 3px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+  .copy-btn.copied { color: var(--get); border-color: var(--get-bg); }
+
+  /* ── Params table ── */
+  .params-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+
+  .params-table th {
+    text-align: left;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .params-table td {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .params-table tr:last-child td { border-bottom: none; }
+
+  .param-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    padding-right: 16px;
+  }
+
+  .param-type {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    padding-right: 16px;
+  }
+
+  .param-req {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    background: rgba(214,69,69,0.1);
+    color: var(--delete);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  .param-opt {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    background: var(--bg-hover);
+    color: var(--text-dim);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  .param-desc { color: var(--text-muted); font-size: 12.5px; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 0; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+
+  .tab {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    padding: 7px 14px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    margin-bottom: -1px;
+  }
+
+  .tab:hover { color: var(--text-muted); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── Divider ── */
+  .divider { height: 1px; background: var(--border); margin: 28px 0; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 10px; }
+
+  /* ── Color helpers in code ── */
+  .hl-key { color: #a89dfc; }
+  .hl-str { color: #7ec7a5; }
+  .hl-num { color: #e8a87c; }
+  .hl-bool { color: #5d9bf7; }
+  .hl-null { color: var(--text-dim); font-style: italic; }
+  .hl-comment { color: var(--text-dim); font-style: italic; }
+
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 32px 24px; }
+    .roles-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <div class="logo-icon">₣</div>
+      <div>
+        <div class="logo-text">Finance API</div>
+        <div class="logo-sub">Dashboard Backend</div>
+      </div>
+    </div>
+    <span class="version-badge">v1.0.0</span>
+  </div>
+  <div class="nav">
+    <div class="nav-section">Overview</div>
+    <a href="#intro"  class="nav-item active"><span class="nav-dot" style="background:#7c6dfa"></span>Introduction</a>
+    <a href="#auth-section"  class="nav-item"><span class="nav-dot" style="background:#767b8a"></span>Authentication</a>
+    <a href="#roles-section" class="nav-item"><span class="nav-dot" style="background:#2e7cf6"></span>Roles &amp; Permissions</a>
+
+    <div class="nav-section" style="margin-top:8px">Endpoints</div>
+    <a href="#sec-auth"      class="nav-item"><span class="nav-method method-post">POST</span>Auth</a>
+    <a href="#sec-users"     class="nav-item"><span class="nav-method method-get">GET</span>Users</a>
+    <a href="#sec-records"   class="nav-item"><span class="nav-method method-get">GET</span>Records</a>
+    <a href="#sec-dashboard" class="nav-item"><span class="nav-method method-get">GET</span>Dashboard</a>
+
+    <div class="nav-section" style="margin-top:8px">Other</div>
+    <a href="#health" class="nav-item"><span class="nav-dot" style="background:#1a9e7a"></span>Health Check</a>
+    <a href="#errors" class="nav-item"><span class="nav-dot" style="background:#d64545"></span>Error Codes</a>
+  </div>
+</nav>
+
+<!-- ── MAIN ── -->
+<main class="main">
+
+  <!-- Hero -->
+  <div class="hero" id="intro">
+    <div class="hero-tag"><span class="hero-tag-dot"></span>Live — localhost:5000</div>
+    <h1>Finance Dashboard<br><span>API Reference</span></h1>
+    <p class="hero-desc">A complete backend for managing financial records with role-based access control, JWT authentication, and advanced analytics.</p>
+    <div class="hero-pills">
+      <span class="pill">⬡ Node.js + Express</span>
+      <span class="pill">◎ MongoDB / Mongoose</span>
+      <span class="pill">⬢ JWT Auth</span>
+      <span class="pill">◈ Joi Validation</span>
+      <span class="pill">⊕ Rate Limited</span>
+    </div>
+  </div>
+
+  <!-- Base URL -->
+  <div class="base-url">
+    <span class="base-url-label">Base URL</span>
+    <span class="base-url-val">http://localhost:5000/api/v1</span>
+    <button class="copy-btn" onclick="copyText('http://localhost:5000/api/v1', this)">copy</button>
+  </div>
+
+  <!-- ── HOW AUTH WORKS ── -->
+  <div class="section" id="auth-section">
+    <div class="section-header">
+      <div class="section-icon" style="background:rgba(124,109,250,0.12)">🔑</div>
+      <h2>Authentication</h2>
+    </div>
+    <p style="color:var(--text-muted);font-size:14px;margin-bottom:16px;line-height:1.7">
+      All protected routes require a <strong style="color:var(--text)">Bearer token</strong> in the Authorization header. Get your token by logging in.
+    </p>
+    <div class="code-label">Step 1 — Login to get your token</div>
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyBlock(this)">copy</button>
+      <pre>curl -X POST http://localhost:5000/api/v1/auth/login \
+  -H <span class="hl-str">"Content-Type: application/json"</span> \
+  -d <span class="hl-str">'{"email":"admin@example.com","password":"Admin1234"}'</span></pre>
+    </div>
+    <div class="code-label">Step 2 — Use the token on every request</div>
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyBlock(this)">copy</button>
+      <pre>curl http://localhost:5000/api/v1/records \
+  -H <span class="hl-str">"Authorization: Bearer &lt;your_token_here&gt;"</span></pre>
+    </div>
+  </div>
+
+  <!-- ── ROLES ── -->
+  <div class="section" id="roles-section">
+    <div class="section-header">
+      <div class="section-icon" style="background:rgba(46,124,246,0.12)">🛡</div>
+      <h2>Roles &amp; Permissions</h2>
+    </div>
+    <div class="roles-grid">
+      <div class="role-card">
+        <div class="role-name"><span class="role-dot dot-viewer"></span>Viewer</div>
+        <div class="role-desc">Read-only access to financial records.</div>
+        <ul class="role-perms">
+          <li><span class="perm-yes">✓</span> GET /records</li>
+          <li><span class="perm-yes">✓</span> GET /records/:id</li>
+          <li><span class="perm-no">✗</span> Create records</li>
+          <li><span class="perm-no">✗</span> Dashboard analytics</li>
+          <li><span class="perm-no">✗</span> User management</li>
+        </ul>
+      </div>
+      <div class="role-card">
+        <div class="role-name"><span class="role-dot dot-analyst"></span>Analyst</div>
+        <div class="role-desc">Read + create/edit own records + all analytics.</div>
+        <ul class="role-perms">
+          <li><span class="perm-yes">✓</span> GET /records</li>
+          <li><span class="perm-yes">✓</span> POST /records</li>
+          <li><span class="perm-yes">✓</span> PATCH own records</li>
+          <li><span class="perm-yes">✓</span> All /dashboard routes</li>
+          <li><span class="perm-no">✗</span> User management</li>
+        </ul>
+      </div>
+      <div class="role-card">
+        <div class="role-name"><span class="role-dot dot-admin"></span>Admin</div>
+        <div class="role-desc">Full access including user management.</div>
+        <ul class="role-perms">
+          <li><span class="perm-yes">✓</span> Everything analysts can do</li>
+          <li><span class="perm-yes">✓</span> DELETE /records</li>
+          <li><span class="perm-yes">✓</span> GET/PATCH /users</li>
+          <li><span class="perm-yes">✓</span> Assign roles</li>
+          <li><span class="perm-yes">✓</span> Activate / deactivate users</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── AUTH ENDPOINTS ── -->
+  <div class="section" id="sec-auth">
+    <div class="section-header">
+      <div class="section-icon" style="background:var(--get-bg)">🔐</div>
+      <h2>Authentication</h2>
+      <span class="section-tag">/api/v1/auth</span>
+    </div>
+
+    <!-- Register -->
+    <div class="endpoint" id="auth-register">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-post">POST</span>
+        <span class="endpoint-path">/auth/<span>register</span></span>
+        <span class="endpoint-desc">Create a new user account</span>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <p class="endpoint-summary">Registers a new user. No auth required. Returns a JWT token immediately upon success.</p>
+          <div class="code-label">Request body</div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyBlock(this)">copy</button>
+            <pre>{
+  <span class="hl-key">"name"</span>:     <span class="hl-str">"Jane Smith"</span>,
+  <span class="hl-key">"email"</span>:    <span class="hl-str">"jane@example.com"</span>,
+  <span class="hl-key">"password"</span>: <span class="hl-str">"Secure1234"</span>,  <span class="hl-comment">// min 8 chars, 1 upper, 1 lower, 1 digit</span>
+  <span class="hl-key">"role"</span>:     <span class="hl-str">"analyst"</span>          <span class="hl-comment">// viewer | analyst | admin</span>
+}</pre>
+          </div>
+          <div class="code-label">Response — 201 Created</div>
+          <div class="code-block">
+            <pre>{
+  <span class="hl-key">"success"</span>: <span class="hl-bool">true</span>,
+  <span class="hl-key">"message"</span>: <span class="hl-str">"Account created successfully"</span>,
+  <span class="hl-key">"data"</span>: {
+    <span class="hl-key">"user"</span>:  { <span class="hl-key">"_id"</span>: <span class="hl-str">"..."</span>, <span class="hl-key">"name"</span>: <span class="hl-str">"Jane Smith"</span>, <span class="hl-key">"role"</span>: <span class="hl-str">"analyst"</span> },
+    <span class="hl-key">"token"</span>: <span class="hl-str">"eyJhbGciOiJIUzI1NiIsInR5cCI6..."</span>
+  }
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Login -->
+    <div class="endpoint" id="auth-login">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-post">POST</span>
+        <span class="endpoint-path">/auth/<span>login</span></span>
+        <span class="endpoint-desc">Log in and receive a JWT</span>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <p class="endpoint-summary">Returns a JWT token valid for 7 days. Include this token as <code style="font-family:var(--font-mono,DM Mono,monospace);font-size:12px;color:var(--accent)">Bearer &lt;token&gt;</code> on all protected routes.</p>
+          <div class="code-label">Request body</div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyBlock(this)">copy</button>
+            <pre>{
+  <span class="hl-key">"email"</span>:    <span class="hl-str">"jane@example.com"</span>,
+  <span class="hl-key">"password"</span>: <span class="hl-str">"Secure1234"</span>
+}</pre>
+          </div>
+          <div class="code-label">Response — 200 OK</div>
+          <div class="code-block">
+            <pre>{
+  <span class="hl-key">"success"</span>: <span class="hl-bool">true</span>,
+  <span class="hl-key">"message"</span>: <span class="hl-str">"Login successful"</span>,
+  <span class="hl-key">"data"</span>: {
+    <span class="hl-key">"user"</span>:  { <span class="hl-key">"_id"</span>: <span class="hl-str">"..."</span>, <span class="hl-key">"role"</span>: <span class="hl-str">"analyst"</span>, <span class="hl-key">"lastLogin"</span>: <span class="hl-str">"2024-01-15T..."</span> },
+    <span class="hl-key">"token"</span>: <span class="hl-str">"eyJhbGciOiJIUzI1NiIsInR5cCI6..."</span>
+  }
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile -->
+    <div class="endpoint" id="auth-profile">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/auth/<span>profile</span></span>
+        <span class="endpoint-desc">Get current user profile</span>
+        <div class="role-badges">
+          <span class="rbadge rbadge-viewer">viewer</span>
+          <span class="rbadge rbadge-analyst">analyst</span>
+          <span class="rbadge rbadge-admin">admin</span>
+        </div>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <p class="endpoint-summary">Returns the profile of the currently authenticated user. Requires a valid Bearer token.</p>
+          <div class="code-label">curl example</div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyBlock(this)">copy</button>
+            <pre>curl http://localhost:5000/api/v1/auth/profile \
+  -H <span class="hl-str">"Authorization: Bearer &lt;token&gt;"</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RECORDS ── -->
+  <div class="section" id="sec-records">
+    <div class="section-header">
+      <div class="section-icon" style="background:rgba(26,158,122,0.12)">📊</div>
+      <h2>Financial Records</h2>
+      <span class="section-tag">/api/v1/records</span>
+    </div>
+
+    <!-- GET /records -->
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/records</span>
+        <span class="endpoint-desc">List records with filters &amp; pagination</span>
+        <div class="role-badges">
+          <span class="rbadge rbadge-viewer">viewer</span>
+          <span class="rbadge rbadge-analyst">analyst</span>
+          <span class="rbadge rbadge-admin">admin</span>
+        </div>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <p class="endpoint-summary">Returns a paginated list of financial records. All roles can access this. Supports filtering by type, category, date range, and free-text search.</p>
+          <div class="code-label">Query parameters</div>
+          <table class="params-table">
+            <thead><tr><th>Param</th><th>Type</th><th></th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td class="param-name">type</td><td class="param-type">string</td><td><span class="param-opt">optional</span></td><td class="param-desc">Filter by <code>income</code> or <code>expense</code></td></tr>
+              <tr><td class="param-name">category</td><td class="param-type">string</td><td><span class="param-opt">optional</span></td><td class="param-desc">Partial match on category name</td></tr>
+              <tr><td class="param-name">startDate</td><td class="param-type">date</td><td><span class="param-opt">optional</span></td><td class="param-desc">ISO date — e.g. <code>2024-01-01</code></td></tr>
+              <tr><td class="param-name">endDate</td><td class="param-type">date</td><td><span class="param-opt">optional</span></td><td class="param-desc">ISO date — must be after startDate</td></tr>
+              <tr><td class="param-name">search</td><td class="param-type">string</td><td><span class="param-opt">optional</span></td><td class="param-desc">Search in note &amp; category</td></tr>
+              <tr><td class="param-name">page</td><td class="param-type">integer</td><td><span class="param-opt">default: 1</span></td><td class="param-desc">Page number</td></tr>
+              <tr><td class="param-name">limit</td><td class="param-type">integer</td><td><span class="param-opt">default: 10</span></td><td class="param-desc">Results per page (max 100)</td></tr>
+              <tr><td class="param-name">sort</td><td class="param-type">string</td><td><span class="param-opt">default: -date</span></td><td class="param-desc"><code>date</code> <code>-date</code> <code>amount</code> <code>-amount</code></td></tr>
+            </tbody>
+          </table>
+          <div class="code-label">Example request</div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyBlock(this)">copy</button>
+            <pre>curl <span class="hl-str">"http://localhost:5000/api/v1/records?type=expense&amp;category=food&amp;page=1&amp;limit=5"</span> \
+  -H <span class="hl-str">"Authorization: Bearer &lt;token&gt;"</span></pre>
+          </div>
+          <div class="code-label">Response — 200 OK</div>
+          <div class="code-block">
+            <pre>{
+  <span class="hl-key">"success"</span>: <span class="hl-bool">true</span>,
+  <span class="hl-key">"data"</span>: {
+    <span class="hl-key">"records"</span>: [
+      { <span class="hl-key">"_id"</span>: <span class="hl-str">"..."</span>, <span class="hl-key">"amount"</span>: <span class="hl-num">250</span>, <span class="hl-key">"type"</span>: <span class="hl-str">"expense"</span>, <span class="hl-key">"category"</span>: <span class="hl-str">"food"</span>, <span class="hl-key">"date"</span>: <span class="hl-str">"2024-01-10T..."</span> }
+    ]
+  },
+  <span class="hl-key">"meta"</span>: { <span class="hl-key">"total"</span>: <span class="hl-num">48</span>, <span class="hl-key">"page"</span>: <span class="hl-num">1</span>, <span class="hl-key">"limit"</span>: <span class="hl-num">5</span>, <span class="hl-key">"totalPages"</span>: <span class="hl-num">10</span> }
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- POST /records -->
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-post">POST</span>
+        <span class="endpoint-path">/records</span>
+        <span class="endpoint-desc">Create a new financial record</span>
+        <div class="role-badges">
+          <span class="rbadge rbadge-analyst">analyst</span>
+          <span class="rbadge rbadge-admin">admin</span>
+        </div>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <p class="endpoint-summary">Creates a new income or expense record. Viewers are blocked. The <code style="font-family:monospace;font-size:12px;color:var(--accent)">createdBy</code> field is set automatically from the JWT.</p>
+          <div class="code-label">Request body</div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyBlock(this)">copy</button>
+            <pre>{
+  <span class="hl-key">"amount"</span>:   <span class="hl-num">5000</span>,              <span class="hl-comment">// required, positive number</span>
+  <span class="hl-key">"type"</span>:     <span class="hl-str">"income"</span>,          <span class="hl-comment">// required: income | expense</span>
+  <span class="hl-key">"category"</span>: <span class="hl-str">"salary"</span>,          <span class="hl-comment">// required</span>
+  <span class="hl-key">"date"</span>:     <span class="hl-str">"2024-01-15"</span>,      <span class="hl-comment">// optional, defaults to now</span>
+  <span class="hl-key">"note"</span>:     <span class="hl-str">"January salary"</span>   <span class="hl-comment">// optional, max 500 chars</span>
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PATCH /records/:id -->
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-patch">PATCH</span>
+        <span class="endpoint-path">/records/<span>:id</span></span>
+        <span class="endpoint-desc">Update a record</span>
+        <div class="role-badges">
+          <span class="rbadge rbadge-analyst">analyst (own)</span>
+          <span class="rbadge rbadge-admin">admin</span>
+        </div>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <p class="endpoint-summary">Analysts can only update records they created. Admins can update any record. Send only the fields you want to change.</p>
+          <div class="code-label">Partial update example</div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyBlock(this)">copy</button>
+            <pre>curl -X PATCH http://localhost:5000/api/v1/records/<span class="hl-str">65a1f...</span> \
+  -H <span class="hl-str">"Authorization: Bearer &lt;token&gt;"</span> \
+  -H <span class="hl-str">"Content-Type: application/json"</span> \
+  -d <span class="hl-str">'{"amount": 5500, "note": "Updated salary"}'</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DELETE /records/:id -->
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-delete">DELETE</span>
+        <span class="endpoint-path">/records/<span>:id</span></span>
+        <span class="endpoint-desc">Soft-delete a record</span>
+        <div class="role-badges">
+          <span class="rbadge rbadge-admin">admin</span>
+        </div>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <p class="endpoint-summary">Marks the record as deleted (soft delete — data is preserved in the database). Only admins can delete records.</p>
+          <div class="code-label">curl example</div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyBlock(this)">copy</button>
+            <pre>curl -X DELETE http://localhost:5000/api/v1/records/<span class="hl-str">65a1f...</span> \
+  -H <span class="hl-str">"Authorization: Bearer &lt;token&gt;"</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── DASHBOARD ── -->
+  <div class="section" id="sec-dashboard">
+    <div class="section-header">
+      <div class="section-icon" style="background:rgba(212,135,10,0.12)">📈</div>
+      <h2>Dashboard Analytics</h2>
+      <span class="section-tag">/api/v1/dashboard</span>
+    </div>
+    <p style="color:var(--text-muted);font-size:13.5px;margin-bottom:18px">All dashboard routes require at least the <strong style="color:#5d9bf7">analyst</strong> role. All support optional <code style="font-family:monospace;font-size:12px;color:var(--accent)">startDate</code> / <code style="font-family:monospace;font-size:12px;color:var(--accent)">endDate</code> query params for date filtering.</p>
+
+    <!-- Summary -->
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/dashboard/<span>summary</span></span>
+        <span class="endpoint-desc">Total income, expense &amp; net balance</span>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <div class="code-label">Response — 200 OK</div>
+          <div class="code-block">
+            <pre>{
+  <span class="hl-key">"totalIncome"</span>:      <span class="hl-num">45000.00</span>,
+  <span class="hl-key">"totalExpense"</span>:     <span class="hl-num">28500.00</span>,
+  <span class="hl-key">"netBalance"</span>:      <span class="hl-num">16500.00</span>,
+  <span class="hl-key">"incomeCount"</span>:     <span class="hl-num">12</span>,
+  <span class="hl-key">"expenseCount"</span>:    <span class="hl-num">34</span>,
+  <span class="hl-key">"totalTransactions"</span>: <span class="hl-num">46</span>
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Categories -->
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/dashboard/<span>categories</span></span>
+        <span class="endpoint-desc">Totals grouped by category</span>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <p class="endpoint-summary">Returns spending/income totals per category, grouped by type. Useful for pie charts and breakdowns.</p>
+          <div class="code-label">Response — 200 OK</div>
+          <div class="code-block">
+            <pre>{
+  <span class="hl-key">"categories"</span>: [
+    {
+      <span class="hl-key">"type"</span>: <span class="hl-str">"expense"</span>,
+      <span class="hl-key">"typeTotal"</span>: <span class="hl-num">28500</span>,
+      <span class="hl-key">"categories"</span>: [
+        { <span class="hl-key">"category"</span>: <span class="hl-str">"housing"</span>,  <span class="hl-key">"total"</span>: <span class="hl-num">12000</span>, <span class="hl-key">"count"</span>: <span class="hl-num">6</span> },
+        { <span class="hl-key">"category"</span>: <span class="hl-str">"food"</span>,     <span class="hl-key">"total"</span>: <span class="hl-num">4800</span>,  <span class="hl-key">"count"</span>: <span class="hl-num">24</span> }
+      ]
+    }
+  ]
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent -->
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/dashboard/<span>recent</span></span>
+        <span class="endpoint-desc">Last N transactions (default: 5)</span>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <div class="code-label">Query params</div>
+          <table class="params-table">
+            <thead><tr><th>Param</th><th>Type</th><th></th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td class="param-name">limit</td><td class="param-type">integer</td><td><span class="param-opt">default: 5</span></td><td class="param-desc">Max 20 results</td></tr>
+            </tbody>
+          </table>
+          <div class="code-label">Example</div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyBlock(this)">copy</button>
+            <pre>curl <span class="hl-str">"http://localhost:5000/api/v1/dashboard/recent?limit=10"</span> \
+  -H <span class="hl-str">"Authorization: Bearer &lt;token&gt;"</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Monthly -->
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/dashboard/<span>monthly</span></span>
+        <span class="endpoint-desc">Monthly income vs expense breakdown</span>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <p class="endpoint-summary">Groups all records by year-month. Perfect for bar charts.</p>
+          <div class="code-label">Response — 200 OK</div>
+          <div class="code-block">
+            <pre>{
+  <span class="hl-key">"monthly"</span>: [
+    { <span class="hl-key">"label"</span>: <span class="hl-str">"2024-01"</span>, <span class="hl-key">"income"</span>: <span class="hl-num">7500</span>, <span class="hl-key">"expense"</span>: <span class="hl-num">4200</span>, <span class="hl-key">"netBalance"</span>: <span class="hl-num">3300</span> },
+    { <span class="hl-key">"label"</span>: <span class="hl-str">"2023-12"</span>, <span class="hl-key">"income"</span>: <span class="hl-num">6800</span>, <span class="hl-key">"expense"</span>: <span class="hl-num">5100</span>, <span class="hl-key">"netBalance"</span>: <span class="hl-num">1700</span> }
+  ]
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trend -->
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/dashboard/<span>trend</span></span>
+        <span class="endpoint-desc">Income vs expense trend (last N months)</span>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <table class="params-table">
+            <thead><tr><th>Param</th><th>Type</th><th></th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td class="param-name">months</td><td class="param-type">integer</td><td><span class="param-opt">default: 6</span></td><td class="param-desc">How many months back to include (max 24)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── USERS ── -->
+  <div class="section" id="sec-users">
+    <div class="section-header">
+      <div class="section-icon" style="background:var(--accent-soft)">👥</div>
+      <h2>User Management</h2>
+      <span class="section-tag">/api/v1/users</span>
+    </div>
+    <p style="color:var(--text-muted);font-size:13.5px;margin-bottom:18px">All user management routes require the <strong style="color:#a89dfc">admin</strong> role.</p>
+
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/users</span>
+        <span class="endpoint-desc">List all users with pagination</span>
+        <div class="role-badges"><span class="rbadge rbadge-admin">admin</span></div>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <table class="params-table">
+            <thead><tr><th>Param</th><th>Type</th><th></th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td class="param-name">role</td><td class="param-type">string</td><td><span class="param-opt">optional</span></td><td class="param-desc">Filter by <code>viewer</code> <code>analyst</code> <code>admin</code></td></tr>
+              <tr><td class="param-name">isActive</td><td class="param-type">boolean</td><td><span class="param-opt">optional</span></td><td class="param-desc">Filter active / inactive users</td></tr>
+              <tr><td class="param-name">search</td><td class="param-type">string</td><td><span class="param-opt">optional</span></td><td class="param-desc">Search by name or email</td></tr>
+              <tr><td class="param-name">page</td><td class="param-type">integer</td><td><span class="param-opt">default: 1</span></td><td class="param-desc">Page number</td></tr>
+              <tr><td class="param-name">limit</td><td class="param-type">integer</td><td><span class="param-opt">default: 10</span></td><td class="param-desc">Results per page</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-patch">PATCH</span>
+        <span class="endpoint-path">/users/<span>:id</span>/role</span>
+        <span class="endpoint-desc">Assign a role to a user</span>
+        <div class="role-badges"><span class="rbadge rbadge-admin">admin</span></div>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <div class="code-label">Request body</div>
+          <div class="code-block">
+            <button class="copy-btn" onclick="copyBlock(this)">copy</button>
+            <pre>{ <span class="hl-key">"role"</span>: <span class="hl-str">"analyst"</span> }  <span class="hl-comment">// viewer | analyst | admin</span></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-patch">PATCH</span>
+        <span class="endpoint-path">/users/<span>:id</span>/toggle-status</span>
+        <span class="endpoint-desc">Activate or deactivate a user</span>
+        <div class="role-badges"><span class="rbadge rbadge-admin">admin</span></div>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <p class="endpoint-summary">Toggles the user's <code style="font-family:monospace;font-size:12px;color:var(--accent)">isActive</code> flag. Deactivated users cannot log in. No request body required.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-delete">DELETE</span>
+        <span class="endpoint-path">/users/<span>:id</span></span>
+        <span class="endpoint-desc">Permanently delete a user</span>
+        <div class="role-badges"><span class="rbadge rbadge-admin">admin</span></div>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <p class="endpoint-summary">Permanently deletes the user account. You cannot delete your own account. This action is irreversible.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── HEALTH ── -->
+  <div class="section" id="health">
+    <div class="section-header">
+      <div class="section-icon" style="background:var(--get-bg)">💚</div>
+      <h2>Health Check</h2>
+    </div>
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-path">/health</span>
+        <span class="endpoint-desc">Check if the API is running</span>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <div class="endpoint-inner">
+          <p class="endpoint-summary">No auth required. Returns server status and timestamp. Use this to verify your server is running before testing other routes.</p>
+          <div class="code-label">Response — 200 OK</div>
+          <div class="code-block">
+            <pre>{
+  <span class="hl-key">"success"</span>:     <span class="hl-bool">true</span>,
+  <span class="hl-key">"message"</span>:     <span class="hl-str">"Finance Dashboard API is running"</span>,
+  <span class="hl-key">"timestamp"</span>:   <span class="hl-str">"2024-01-15T10:30:00.000Z"</span>,
+  <span class="hl-key">"environment"</span>: <span class="hl-str">"development"</span>
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ERRORS ── -->
+  <div class="section" id="errors">
+    <div class="section-header">
+      <div class="section-icon" style="background:var(--delete-bg)">⚠</div>
+      <h2>Error Codes</h2>
+    </div>
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden">
+      <table class="params-table" style="margin:0">
+        <thead><tr style="background:var(--bg-code)"><th style="padding:12px 20px">Code</th><th style="padding:12px 20px">Meaning</th><th style="padding:12px 20px">Common Cause</th></tr></thead>
+        <tbody>
+          <tr><td style="padding:11px 20px"><span style="font-family:monospace;font-size:13px;color:var(--get)">200</span></td><td style="padding:11px 20px;color:var(--text-muted)">OK</td><td style="padding:11px 20px;color:var(--text-dim);font-size:13px">Request succeeded</td></tr>
+          <tr><td style="padding:11px 20px"><span style="font-family:monospace;font-size:13px;color:var(--post)">201</span></td><td style="padding:11px 20px;color:var(--text-muted)">Created</td><td style="padding:11px 20px;color:var(--text-dim);font-size:13px">Resource was created</td></tr>
+          <tr><td style="padding:11px 20px"><span style="font-family:monospace;font-size:13px;color:var(--patch)">400</span></td><td style="padding:11px 20px;color:var(--text-muted)">Bad Request</td><td style="padding:11px 20px;color:var(--text-dim);font-size:13px">Validation failed — check the <code>errors</code> array in response</td></tr>
+          <tr><td style="padding:11px 20px"><span style="font-family:monospace;font-size:13px;color:var(--patch)">401</span></td><td style="padding:11px 20px;color:var(--text-muted)">Unauthorized</td><td style="padding:11px 20px;color:var(--text-dim);font-size:13px">Missing, invalid, or expired JWT token</td></tr>
+          <tr><td style="padding:11px 20px"><span style="font-family:monospace;font-size:13px;color:var(--delete)">403</span></td><td style="padding:11px 20px;color:var(--text-muted)">Forbidden</td><td style="padding:11px 20px;color:var(--text-dim);font-size:13px">Your role doesn't have permission for this action</td></tr>
+          <tr><td style="padding:11px 20px"><span style="font-family:monospace;font-size:13px;color:var(--delete)">404</span></td><td style="padding:11px 20px;color:var(--text-muted)">Not Found</td><td style="padding:11px 20px;color:var(--text-dim);font-size:13px">Resource with that ID doesn't exist</td></tr>
+          <tr><td style="padding:11px 20px"><span style="font-family:monospace;font-size:13px;color:var(--delete)">409</span></td><td style="padding:11px 20px;color:var(--text-muted)">Conflict</td><td style="padding:11px 20px;color:var(--text-dim);font-size:13px">Email already registered</td></tr>
+          <tr><td style="padding:11px 20px"><span style="font-family:monospace;font-size:13px;color:var(--delete)">429</span></td><td style="padding:11px 20px;color:var(--text-muted)">Too Many Requests</td><td style="padding:11px 20px;color:var(--text-dim);font-size:13px">Rate limit exceeded — wait 15 minutes</td></tr>
+          <tr style="border:none"><td style="padding:11px 20px;border:none"><span style="font-family:monospace;font-size:13px;color:var(--delete)">500</span></td><td style="padding:11px 20px;border:none;color:var(--text-muted)">Server Error</td><td style="padding:11px 20px;border:none;color:var(--text-dim);font-size:13px">Unexpected server error — check server logs</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px">
+      <div class="code-label" style="margin-bottom:8px">All error responses follow this shape</div>
+      <pre style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text-muted);line-height:1.7">{
+  <span class="hl-key">"success"</span>: <span class="hl-bool">false</span>,
+  <span class="hl-key">"message"</span>: <span class="hl-str">"Validation failed"</span>,
+  <span class="hl-key">"errors"</span>:  [ { <span class="hl-key">"field"</span>: <span class="hl-str">"amount"</span>, <span class="hl-key">"message"</span>: <span class="hl-str">"Amount must be greater than 0"</span> } ]
+}</pre>
+    </div>
+  </div>
+
+</main>
+
+<script>
+function toggle(header) {
+  const ep = header.closest('.endpoint');
+  ep.classList.toggle('open');
+}
+
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'copy'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+
+function copyBlock(btn) {
+  const pre = btn.closest('.code-block').querySelector('pre');
+  const text = pre.innerText;
+  copyText(text, btn);
+}
+
+// Sidebar active state on scroll
+const sections = document.querySelectorAll('[id]');
+const navItems = document.querySelectorAll('.nav-item');
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      navItems.forEach(item => {
+        item.classList.toggle('active', item.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { threshold: 0.3 });
+
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
